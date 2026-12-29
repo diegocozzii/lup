@@ -112,9 +112,10 @@ body {
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top);
 }
 .notif-banner {
-  margin: 12px 20px 0;
+  margin: 10px 20px 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--highlight-mint);
@@ -139,7 +140,7 @@ body {
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-  padding: calc(18px + env(safe-area-inset-top)) 20px calc(116px + env(safe-area-inset-bottom));
+  padding: 14px 20px calc(84px + env(safe-area-inset-bottom));
 }
 .top-header {
   display: flex;
@@ -320,7 +321,7 @@ body {
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-around;
-  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom) - 10px);
   z-index: 50;
   transform: translateZ(0);
 }

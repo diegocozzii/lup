@@ -1,5 +1,5 @@
 {
-  "name": "lup — Gestione Abbonamenti",
+  "name": "lup",
   "short_name": "lup",
   "description": "Still paying for that? Monitora abbonamenti, rinnovi e notifiche.",
   "start_url": "./index.html",
