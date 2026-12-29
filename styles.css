@@ -498,3 +498,9 @@ ion-icon {
 .cal-nav ion-icon { font-size: 20px; }
 .test-btn ion-icon { font-size: 14px; margin-right: 3px; }
 .badge ion-icon { width: 58%; height: 58%; }
+
+.preset-pill.preset-custom {
+  background: var(--accent-dark);
+  color: var(--accent-dark-text);
+  border-color: var(--accent-dark);
+}

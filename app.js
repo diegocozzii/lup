@@ -716,6 +716,9 @@ function renderForm() {
     </div>
 
     <div class="presets-row">
+      <button class="preset-pill preset-custom" id="preset-custom-btn" type="button">
+        <ion-icon name="add-circle-outline"></ion-icon> <span>Nuovo personalizzato</span>
+      </button>
       ${KNOWN_SERVICES.map((p) => `
         <button class="preset-pill" data-preset="${escapeHtml(p.name)}" type="button">
           ${badgeHtml(p, 22)} <span>${escapeHtml(p.name)}</span>
@@ -857,6 +860,23 @@ function renderForm() {
       Object.assign(f, { name: p.name, plan: p.plan, icon: p.icon, customIcon: '', price: p.price, category: p.category, color: p.color, domain: p.domain, manageUrl: p.manageUrl });
       renderForm();
     };
+  });
+
+  document.getElementById('preset-custom-btn')?.addEventListener('click', () => {
+    Object.assign(f, {
+      name: '',
+      plan: '',
+      icon: 'card-outline',
+      customIcon: '',
+      price: '',
+      category: 'Altro',
+      color: '#0A84FF',
+      domain: '',
+      manageUrl: '',
+      picker: null
+    });
+    renderForm();
+    document.getElementById('f-name')?.focus();
   });
 
   document.querySelectorAll('[data-pick]').forEach((row) => {
