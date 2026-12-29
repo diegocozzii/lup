@@ -408,6 +408,27 @@ html, body {
   z-index: 300; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
 }
 
+html, body {
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+.app-shell {
+  min-height: 100dvh;
+}
+.modal-screen {
+  height: 100dvh;
+  max-height: 100dvh;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.modal-inner {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.text-input,
+.text-input.full {
+  font-size: 16px;
+}
 
 /* Ionicons styling */
 ion-icon {
