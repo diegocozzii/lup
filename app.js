@@ -86,6 +86,11 @@ function escapeHtml(str = '') {
   return String(str).replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
+function tintedStyle(color, strength = 22) {
+  const c = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#0A84FF';
+  return `background: color-mix(in srgb, ${c} ${strength}%, var(--card)); border-color: color-mix(in srgb, ${c} 42%, var(--border));`;
+}
+
 // Stato App
 const state = {
   activeTab: 'home',
@@ -261,11 +266,42 @@ function badgeHtml(sub, size = 42) {
   const iconName = matched?.icon || sub?.icon || 'card-outline';
   const logoUrl = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : '';
   const radius = Math.round(size * 0.28);
+
+  if (sub?.customIcon) {
+    return `
+      <span class="badge" style="width:${size}px;height:${size}px;border-radius:${radius}px;background:${color}22;">
+        <img src="${sub.customIcon}" alt="" style="width:100%;height:100%;object-fit:cover;" />
+      </span>
+    `;
+  }
+
   return `
     <span class="badge" style="width:${size}px;height:${size}px;border-radius:${radius}px;background:${color}18;color:${color};font-size:${Math.round(size*0.52)}px;">
       ${logoUrl ? `<img src="${logoUrl}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span style="display:none">${ionIconHtml(iconName)}</span>` : `${ionIconHtml(iconName)}`}
     </span>
   `;
+}
+
+function handlePhotoFile(file, cb) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const scale = Math.max(size / img.width, size / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      cb(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function calendarHtml({ year, month, selectedDate, renewalsMap = {}, idPrefix = 'cal' }) {
@@ -383,7 +419,7 @@ function render() {
       <div class="section-block">
         <h2 class="section-heading">Il prossimo rinnovo</h2>
         ${nextSub ? `
-          <div class="next-card" data-detail-id="${nextSub.id}">
+          <div class="next-card" data-detail-id="${nextSub.id}" style="${tintedStyle(nextSub.color, 24)}">
             <div class="row-left">
               ${badgeHtml(nextSub, 44)}
               <div>
@@ -402,9 +438,9 @@ function render() {
           ${subs.length ? `<button class="link-btn" id="go-subs-btn" type="button">Mostra tutti</button>` : ''}
         </div>
         ${sorted.length ? `
-          <div class="grouped-card">
+          <div class="colored-stack">
             ${sorted.map((s) => `
-              <div class="list-row" data-detail-id="${s.id}">
+              <div class="list-row colored-row" data-detail-id="${s.id}" style="${tintedStyle(s.color, 20)}">
                 <div class="row-left">
                   ${badgeHtml(s, 42)}
                   <div>
@@ -440,7 +476,7 @@ function render() {
       <div class="chart-card">
         ${donutHtml(chartItems, totalMonthly, state.selectedSlice)}
         ${selItem ? `
-          <div class="slice-banner" data-detail-id="${selItem.sub.id}">
+          <div class="slice-banner" data-detail-id="${selItem.sub.id}" style="${tintedStyle(selItem.sub.color, 28)}">
             <div class="row-left">
               ${badgeHtml(selItem.sub, 38)}
               <div>
@@ -456,11 +492,11 @@ function render() {
       <div class="section-block">
         <h2 class="section-heading">Tutti i servizi (${subs.length})</h2>
         ${chartItems.length ? `
-          <div class="grouped-card">
+          <div class="colored-stack">
             ${chartItems.map((it) => {
               const pct = totalMonthly > 0 ? Math.round((it.value / totalMonthly) * 100) : 0;
               return `
-                <div class="list-row" data-detail-id="${it.sub.id}">
+                <div class="list-row colored-row" data-detail-id="${it.sub.id}" style="${tintedStyle(it.sub.color, 22)}">
                   <div class="row-left">
                     ${badgeHtml(it.sub, 42)}
                     <div>
@@ -504,9 +540,9 @@ function render() {
           ${dayTotal > 0 ? `<div class="item-price">Totale: ${formatCurrency(dayTotal)}</div>` : ''}
         </div>
         ${daySubs.length ? `
-          <div class="grouped-card">
+          <div class="colored-stack">
             ${daySubs.map((s) => `
-              <div class="list-row" data-detail-id="${s.id}">
+              <div class="list-row colored-row" data-detail-id="${s.id}" style="${tintedStyle(s.color, 22)}">
                 <div class="row-left">
                   ${badgeHtml(s, 42)}
                   <div>
@@ -590,7 +626,7 @@ function openDetail(id) {
       <div class="item-sub">${sub.cycle === 'yearly' ? "all'anno" : (sub.cycle === 'weekly' ? 'a settimana' : 'al mese')}</div>
     </div>
 
-    <div class="highlight-card">
+    <div class="highlight-card" style="${tintedStyle(sub.color, 24)}">
       <div class="info-row">
         <div>
           <div class="item-sub">Prossimo rinnovo</div>
@@ -648,6 +684,7 @@ function openForm(sub) {
     name: sub?.name || '',
     plan: sub?.plan || '',
     icon: sub?.icon || 'tv-outline',
+    customIcon: sub?.customIcon || '',
     price: sub ? String(sub.price) : '',
     cycle: sub?.cycle || 'monthly',
     nextDate: defDate,
@@ -689,7 +726,7 @@ function renderForm() {
     <div class="grouped-card">
       <div class="form-row">
         <span class="form-label">Servizio</span>
-        <input id="f-name" class="text-input" value="${escapeHtml(f.name)}" placeholder="Es. Netflix, Spotify..." />
+        <input id="f-name" class="text-input" value="${escapeHtml(f.name)}" placeholder="Es. Netflix, Spotify, Custom..." />
       </div>
       <div class="form-row">
         <span class="form-label">Piano</span>
@@ -698,6 +735,18 @@ function renderForm() {
       <div class="form-row">
         <span class="form-label">Importo (€)</span>
         <input id="f-price" class="text-input" inputmode="decimal" value="${escapeHtml(f.price)}" placeholder="13,99" />
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Foto app</span>
+        <div class="photo-controls">
+          ${f.customIcon ? `<img src="${f.customIcon}" alt="Anteprima" class="photo-preview" />` : ''}
+          <label class="photo-upload-btn" for="f-photo">
+            ${f.customIcon ? 'Cambia foto' : 'Carica foto'}
+          </label>
+          <input id="f-photo" type="file" accept="image/*" style="display:none" />
+          ${f.customIcon ? `<button class="btn-ghost" id="remove-photo-btn" type="button">Rimuovi</button>` : ''}
+        </div>
       </div>
 
       <div class="form-row" data-pick="cycle" style="cursor:pointer">
@@ -773,6 +822,22 @@ function renderForm() {
     f.manageUrl = document.getElementById('f-url').value;
   };
 
+  document.getElementById('f-photo')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    syncInputs();
+    handlePhotoFile(file, (dataUrl) => {
+      f.customIcon = dataUrl;
+      renderForm();
+    });
+  });
+
+  document.getElementById('remove-photo-btn')?.addEventListener('click', () => {
+    syncInputs();
+    f.customIcon = '';
+    renderForm();
+  });
+
   document.getElementById('f-name').addEventListener('input', (e) => {
     f.name = e.target.value;
     const m = matchKnownService(f.name);
@@ -789,7 +854,7 @@ function renderForm() {
     btn.onclick = () => {
       const p = KNOWN_SERVICES.find((x) => x.name === btn.dataset.preset);
       if (!p) return;
-      Object.assign(f, { name: p.name, plan: p.plan, icon: p.icon, price: p.price, category: p.category, color: p.color, domain: p.domain, manageUrl: p.manageUrl });
+      Object.assign(f, { name: p.name, plan: p.plan, icon: p.icon, customIcon: '', price: p.price, category: p.category, color: p.color, domain: p.domain, manageUrl: p.manageUrl });
       renderForm();
     };
   });
@@ -837,6 +902,7 @@ function saveForm() {
     name: f.name,
     plan: f.plan || (f.cycle === 'yearly' ? 'Annuale' : 'Standard'),
     icon: f.icon || matched?.icon || 'tv-outline',
+    customIcon: f.customIcon || '',
     price: numericPrice,
     cycle: f.cycle,
     nextDate: f.nextDate,
