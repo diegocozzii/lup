@@ -1,12 +1,10 @@
-const CACHE_NAME = 'lup-pwa-v1';
+const CACHE_NAME = 'lup-pwa';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
   './assets/u.png',
   './assets/l.png',
   './assets/p.png',
