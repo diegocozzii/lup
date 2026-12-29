@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="lup" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>lup</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body>
+  <!-- Splash Screen Animata LUP (INTATTA) -->
+  <div id="lup-splash" class="splash-overlay" aria-hidden="true">
+    <div class="splash-stage" id="splash-stage">
+      <img src="./assets/l.png" alt="l" class="splash-layer splash-l" id="splash-l" />
+      <img src="./assets/p.png" alt="p" class="splash-layer splash-p" id="splash-p" />
+      <img src="./assets/u.png" alt="u" class="splash-layer splash-u" id="splash-u" />
+      <div class="splash-smile-wrap" id="splash-smile-wrap">
+        <img src="./assets/smile.png" alt="smile" class="splash-layer splash-smile" />
+      </div>
+      <img src="./assets/slogan.png" alt="Still paying for that?" class="splash-layer splash-slogan" id="splash-slogan" />
+    </div>
+  </div>
+
+  <!-- App Container -->
+  <div id="app" class="app-shell">
+    <!-- Banner permessi notifiche -->
+    <div id="notif-banner" class="notif-banner hidden">
+      <span>Attiva le notifiche per ricevere avvisi sui rinnovi di <strong>lup</strong>.</span>
+      <button id="enable-notif-btn" class="notif-banner-btn" type="button">Attiva</button>
+    </div>
+
+    <main id="main-scroll" class="scroll-content"></main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="bottom-bar" aria-label="Navigazione principale">
+      <button class="tab-btn active" data-tab="home" type="button">
+        <span class="tab-icon"><ion-icon name="home-outline"></ion-icon></span>
+        <span class="tab-label">Home</span>
+      </button>
+      <button class="tab-btn" data-tab="subs" type="button">
+        <span class="tab-icon"><ion-icon name="layers-outline"></ion-icon></span>
+        <span class="tab-label">Abbonamenti</span>
+      </button>
+      <button class="tab-btn" data-tab="renewals" type="button">
+        <span class="tab-icon"><ion-icon name="calendar-outline"></ion-icon></span>
+        <span class="tab-label">Rinnovi</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modale Dettaglio Abbonamento -->
+  <div id="detail-modal" class="modal-screen hidden" role="dialog" aria-modal="true">
+    <div id="detail-content" class="modal-inner"></div>
+  </div>
+
+  <!-- Modale Nuovo / Modifica Abbonamento -->
+  <div id="form-modal" class="modal-screen hidden" role="dialog" aria-modal="true">
+    <div id="form-content" class="modal-inner"></div>
+  </div>
+
+  <!-- Modale Nome Utente -->
+  <div id="name-modal" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-box">
+      <h2 class="section-heading center">Benvenuto in lup!</h2>
+      <p class="dialog-sub">Come vuoi essere chiamato nella tua pagina principale?</p>
+      <input id="temp-name-input" type="text" class="text-input full" placeholder="Scrivi il tuo nome..." />
+      <div class="dialog-actions">
+        <button id="cancel-name-btn" class="btn-ghost hidden" type="button">Annulla</button>
+        <button id="save-name-btn" class="btn-primary-sm" type="button">Continua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifiche In-App -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
