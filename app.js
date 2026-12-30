@@ -832,6 +832,7 @@ function renderForm() {
       ${f.picker === 'time' ? `
         <div class="inline-options">
           ${TIME_OPTIONS.map((t) => `<button class="chip ${f.reminderTime===t?'active':''}" data-val-time="${t}" type="button">${t}</button>`).join('')}
+          <input id="f-time-custom" type="time" step="300" class="chip" value="${escapeHtml(f.reminderTime)}" style="color:var(--text-primary);background:var(--pill-bg);border:1px solid var(--border);padding:6px 10px;" />
         </div>
       ` : ''}
 
@@ -929,6 +930,11 @@ function renderForm() {
   document.querySelectorAll('[data-val-cat]').forEach((b) => b.onclick = () => { syncInputs(); f.category = b.dataset.valCat; f.picker = null; renderForm(); });
   document.querySelectorAll('[data-val-rem]').forEach((b) => b.onclick = () => { syncInputs(); f.reminderDays = Number(b.dataset.valRem); f.picker = null; renderForm(); });
   document.querySelectorAll('[data-val-time]').forEach((b) => b.onclick = () => { syncInputs(); f.reminderTime = b.dataset.valTime; f.picker = null; renderForm(); });
+  document.getElementById('f-time-custom')?.addEventListener('change', (e) => {
+    syncInputs();
+    if (e.target.value) f.reminderTime = e.target.value;
+    renderForm();
+  });
   document.querySelectorAll('[data-color]').forEach((b) => b.onclick = () => { syncInputs(); f.color = b.dataset.color; renderForm(); });
 
   box.querySelectorAll('[data-cal-delta]').forEach((btn) => {

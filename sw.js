@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lup-pwa-11';
+const CACHE_NAME = 'lup-pwa-12';
 const ASSETS = [
   './',
   './index.html',
