@@ -75,7 +75,6 @@ const REMINDER_OPTIONS = [
   { value: 3, label: '3 giorni prima' },
   { value: 7, label: '7 giorni prima' }
 ];
-const TIME_OPTIONS = ['08:00', '09:00', '12:00', '15:00', '18:00', '20:00', '21:00'];
 const MONTHS_IT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const DAYS_SHORT_IT = ['L','M','M','G','V','S','D'];
 
@@ -829,12 +828,22 @@ function renderForm() {
         <span class="form-label">Orario avviso</span>
         <strong>${escapeHtml(f.reminderTime)} ▾</strong>
       </div>
-      ${f.picker === 'time' ? `
-        <div class="inline-options">
-          ${TIME_OPTIONS.map((t) => `<button class="chip ${f.reminderTime===t?'active':''}" data-val-time="${t}" type="button">${t}</button>`).join('')}
-          <input id="f-time-custom" type="time" step="300" class="chip" value="${escapeHtml(f.reminderTime)}" style="color:var(--text-primary);background:var(--pill-bg);border:1px solid var(--border);padding:6px 10px;" />
-        </div>
-      ` : ''}
+      ${f.picker === 'time' ? (() => {
+        const [curH, curM] = (f.reminderTime || '09:00').split(':');
+        const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+        const mins = ['00','05','10','15','20','25','30','35','40','45','50','55'];
+        return `
+          <div class="inline-options" style="display:flex;align-items:center;gap:8px;">
+            <select id="f-hour" class="chip" style="flex:1;color:var(--text-primary);background:var(--pill-bg);border:1px solid var(--border);padding:8px 10px;text-align:center;">
+              ${hours.map((h) => `<option value="${h}" ${curH === h ? 'selected' : ''}>${h}</option>`).join('')}
+            </select>
+            <span style="font-weight:700;color:var(--text-primary);">:</span>
+            <select id="f-min" class="chip" style="flex:1;color:var(--text-primary);background:var(--pill-bg);border:1px solid var(--border);padding:8px 10px;text-align:center;">
+              ${mins.map((m) => `<option value="${m}" ${curM === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      })() : ''}
 
       <div class="form-row">
         <span class="form-label">Sito web</span>
@@ -929,12 +938,23 @@ function renderForm() {
   document.querySelectorAll('[data-val-cycle]').forEach((b) => b.onclick = () => { syncInputs(); f.cycle = b.dataset.valCycle; f.picker = null; renderForm(); });
   document.querySelectorAll('[data-val-cat]').forEach((b) => b.onclick = () => { syncInputs(); f.category = b.dataset.valCat; f.picker = null; renderForm(); });
   document.querySelectorAll('[data-val-rem]').forEach((b) => b.onclick = () => { syncInputs(); f.reminderDays = Number(b.dataset.valRem); f.picker = null; renderForm(); });
-  document.querySelectorAll('[data-val-time]').forEach((b) => b.onclick = () => { syncInputs(); f.reminderTime = b.dataset.valTime; f.picker = null; renderForm(); });
-  document.getElementById('f-time-custom')?.addEventListener('change', (e) => {
+
+  const fHour = document.getElementById('f-hour');
+  const fMin = document.getElementById('f-min');
+  fHour?.addEventListener('change', () => {
     syncInputs();
-    if (e.target.value) f.reminderTime = e.target.value;
+    const m = fMin?.value || '00';
+    f.reminderTime = `${fHour.value}:${m}`;
     renderForm();
   });
+  fMin?.addEventListener('change', () => {
+    syncInputs();
+    const h = fHour?.value || '09';
+    f.reminderTime = `${h}:${fMin.value}`;
+    f.picker = null;
+    renderForm();
+  });
+
   document.querySelectorAll('[data-color]').forEach((b) => b.onclick = () => { syncInputs(); f.color = b.dataset.color; renderForm(); });
 
   box.querySelectorAll('[data-cal-delta]').forEach((btn) => {
