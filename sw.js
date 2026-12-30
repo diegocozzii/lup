@@ -1,10 +1,11 @@
-const CACHE_NAME = 'lup-pwa-9';
+const CACHE_NAME = 'lup-pwa-11';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
+  './assets/icon-192.png',
   './assets/u.png',
   './assets/l.png',
   './assets/p.png',
@@ -42,16 +43,43 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'lup',
+    body: 'Controlla i tuoi rinnovi in scadenza.',
+    url: './index.html'
+  };
+
+  try {
+    if (event.data) {
+      payload = { ...payload, ...event.data.json() };
+    }
+  } catch (_) {}
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: './assets/icon-192.png',
+      badge: './assets/icon-192.png',
+      tag: payload.tag || 'lup-push',
+      data: { url: payload.url || './index.html' }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = event.notification.data?.url || './index.html';
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      if (clients.length > 0) {
-        clients[0].focus();
-        clients[0].postMessage({ type: 'OPEN_RENEWALS' });
-        return;
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.focus();
+          client.postMessage({ type: 'OPEN_RENEWALS' });
+          return;
+        }
       }
-      return self.clients.openWindow('./index.html');
+      return self.clients.openWindow(targetUrl);
     })
   );
 });

@@ -3,6 +3,50 @@ const USER_NAME_KEY = '@lup_username_v1';
 const THEME_PREF_KEY = '@lup_themepref_v1';
 const NOTIFIED_KEY = '@lup_notified_log_v1';
 
+const VAPID_PUBLIC_KEY = 'BFO3odmUmmkKZqbXQT1kjm1Tcfq0IZMSXzlFG5GOMTEHfhuqe6TtmDM3j6VuwLgyoEVPz--BTAUisyQvwtYAt6Q';
+const PUSH_SYNC_URL = 'https://lup-push.diego-cozzi05.workers.dev/sync';
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+async function syncPushSubscriptions() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let pushSub = await reg.pushManager.getSubscription();
+    if (!pushSub) {
+      pushSub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    await fetch(PUSH_SYNC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subscription: pushSub,
+        subscriptions: state.subscriptions.map((s) => ({
+          id: s.id,
+          name: s.name,
+          price: s.price,
+          nextDate: s.nextDate,
+          reminderDays: Number(s.reminderDays ?? 1),
+          reminderTime: s.reminderTime || '09:00'
+        }))
+      })
+    });
+  } catch (err) {
+    console.warn('Push sync error:', err);
+  }
+}
+
 const KNOWN_SERVICES = [
   { keywords: ['netflix'], name: 'Netflix', plan: 'Standard', icon: 'film-outline', price: '13.99', category: 'Intrattenimento', color: '#E50914', domain: 'netflix.com', manageUrl: 'https://www.netflix.com/youraccount' },
   { keywords: ['spotify'], name: 'Spotify', plan: 'Premium individuale', icon: 'musical-notes-outline', price: '10.99', category: 'Musica', color: '#1DB954', domain: 'spotify.com', manageUrl: 'https://www.spotify.com/account/subscription/' },
@@ -91,7 +135,6 @@ function tintedStyle(color, strength = 22) {
   return `background: color-mix(in srgb, ${c} ${strength}%, var(--card)); border-color: color-mix(in srgb, ${c} 42%, var(--border));`;
 }
 
-// Stato App
 const state = {
   activeTab: 'home',
   themePref: localStorage.getItem(THEME_PREF_KEY) || 'system',
@@ -124,7 +167,6 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
-// Notifiche PWA
 function updateNotifBanner() {
   const banner = document.getElementById('notif-banner');
   if (!('Notification' in window)) {
@@ -148,6 +190,7 @@ async function requestNotificationPermission() {
   if (perm === 'granted') {
     showToast('Notifiche di lup attivate!');
     checkDueRenewalsNotifications();
+    syncPushSubscriptions();
   } else {
     showToast('Permesso notifiche non concesso.');
   }
@@ -220,7 +263,6 @@ function testSingleNotification(sub) {
   }, 3000);
 }
 
-// Dati e persistenza
 function loadSubscriptions() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -670,6 +712,7 @@ function openDetail(id) {
     state.subscriptions = state.subscriptions.filter((s) => s.id !== sub.id);
     state.selectedSlice = null;
     saveSubscriptions();
+    syncPushSubscriptions();
     modal.classList.add('hidden');
     render();
     showToast(`${sub.name} rimosso.`);
@@ -946,6 +989,7 @@ function saveForm() {
   document.getElementById('form-modal').classList.add('hidden');
   render();
   checkDueRenewalsNotifications();
+  syncPushSubscriptions();
   showToast(`${subObj.name} salvato!`);
 }
 
@@ -984,7 +1028,6 @@ function runSplash() {
   }, 2150);
 }
 
-// Init
 loadSubscriptions();
 updateNotifBanner();
 render();
@@ -1002,7 +1045,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-setInterval(checkDueRenewalsNotifications, 60000);
 checkDueRenewalsNotifications();
 
 document.querySelectorAll('.tab-btn').forEach((btn) => {
