@@ -1,0 +1,133 @@
+name: Send Web Push Notifications
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install web-push
+        run: npm install web-push
+
+      - name: Check LUP_KV and send encrypted pushes
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          node << 'EOF'
+          const webpush = require('web-push');
+
+          const {
+            VAPID_PUBLIC_KEY,
+            VAPID_PRIVATE_KEY,
+            VAPID_SUBJECT,
+            CF_ACCOUNT_ID,
+            CF_KV_NAMESPACE_ID,
+            CF_API_TOKEN
+          } = process.env;
+
+          webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+
+          const BASE = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/storage/kv/namespaces/${CF_KV_NAMESPACE_ID}`;
+          const HEADERS = { Authorization: `Bearer ${CF_API_TOKEN}` };
+
+          async function kvList(prefix) {
+            const res = await fetch(`${BASE}/keys?prefix=${encodeURIComponent(prefix)}`, { headers: HEADERS });
+            const json = await res.json();
+            return json.result || [];
+          }
+
+          async function kvGet(key) {
+            const res = await fetch(`${BASE}/values/${encodeURIComponent(key)}`, { headers: HEADERS });
+            if (!res.ok) return null;
+            return await res.text();
+          }
+
+          async function kvPut(key, value) {
+            await fetch(`${BASE}/values/${encodeURIComponent(key)}`, {
+              method: 'PUT',
+              headers: HEADERS,
+              body: value
+            });
+          }
+
+          function getRomeNow() {
+            const now = new Date();
+            const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
+            const timeStr = new Intl.DateTimeFormat('it-IT', {
+              timeZone: 'Europe/Rome',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false
+            }).format(now);
+            return { dateStr, timeStr };
+          }
+
+          function subtractDays(dateStr, days) {
+            const d = new Date(`${dateStr}T12:00:00Z`);
+            d.setUTCDate(d.getUTCDate() - days);
+            return d.toISOString().slice(0, 10);
+          }
+
+          (async () => {
+            const { dateStr: todayStr, timeStr: nowHHMM } = getRomeNow();
+            console.log(`Controllo Europe/Rome: ${todayStr} ${nowHHMM}`);
+
+            const keys = await kvList('sub:');
+            console.log(`Dispositivi trovati: ${keys.length}`);
+
+            for (const item of keys) {
+              const raw = await kvGet(item.name);
+              if (!raw) continue;
+              let record;
+              try { record = JSON.parse(raw); } catch { continue; }
+
+              const { subscription, subscriptions = [] } = record;
+              if (!subscription || !subscription.endpoint) continue;
+
+              for (const sub of subscriptions) {
+                const reminderDays = Number(sub.reminderDays ?? 1);
+                const triggerDate = subtractDays(sub.nextDate, reminderDays);
+                const targetTime = sub.reminderTime || '09:00';
+
+                if (triggerDate === todayStr && nowHHMM >= targetTime) {
+                  const sentKey = `sent:${item.name}:${sub.id}:${triggerDate}:${targetTime}`;
+                  const alreadySent = await kvGet(sentKey);
+                  if (alreadySent) {
+                    console.log(`Già inviata: ${sub.name} (${sentKey})`);
+                    continue;
+                  }
+
+                  const whenLabel = reminderDays === 0 ? 'oggi' : reminderDays === 1 ? 'domani' : `tra ${reminderDays} giorni`;
+                  const price = Number(sub.price || 0).toFixed(2).replace('.', ',');
+                  const payload = JSON.stringify({
+                    title: `Rinnovo ${sub.name}`,
+                    body: `Addebito di ${price} € previsto ${whenLabel}.`,
+                    tag: sentKey,
+                    url: './index.html'
+                  });
+
+                  try {
+                    const resp = await webpush.sendNotification(subscription, payload);
+                    console.log(`INVIATA ${sub.name}! Status APNs: ${resp.statusCode}`);
+                    await kvPut(sentKey, '1');
+                  } catch (err) {
+                    console.error(`ERRORE invio ${sub.name}:`, err.statusCode, err.body || err.message);
+                  }
+                }
+              }
+            }
+          })();
+          EOF
